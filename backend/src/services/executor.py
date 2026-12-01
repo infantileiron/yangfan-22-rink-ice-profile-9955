@@ -6,12 +6,14 @@ from datetime import timedelta
 from sqlalchemy import and_, or_, select, update
 
 from src.business.algorithm import analyze
+from src.business.blade_depth import plan_blade_depths
 from src.business.profile import PROFILE
 from src.config.settings import ARTIFACTS, Session
 from src.constants.workflow import Stage
 from src.models.base import new_id, utcnow
 from src.models.dataset import Dataset
 from src.models.run import Run
+from src.models.scraper_history import ScraperHistory
 from src.services.audit import record
 from src.services.exports import result_keys
 from src.utils.csv_data import render_csv
@@ -43,7 +45,8 @@ def claim():
         run.started_at = utcnow()
         run.attempts += 1
         dataset = db.get(Dataset, run.dataset_id)
-        return run.id, run.lease, run.parameter, dataset.rows
+        history = db.get(ScraperHistory, run.history_id) if run.history_id else None
+        return run.id, run.lease, run.parameter, dataset.rows, history.rows if history else None
 
 
 def verify_result(result):
@@ -62,12 +65,14 @@ def verify_result(result):
 
 
 def execute(job):
-    run_id, lease, parameter, rows = job
+    run_id, lease, parameter, rows, history_rows = job
     artifact = None
     result = None
     error = None
     try:
-        result = verify_result(analyze(rows, parameter))
+        result = analyze(rows, parameter)
+        result["blade_depth"] = plan_blade_depths(result["rows"], history_rows)
+        result = verify_result(result)
         artifact = f"{run_id}-{lease}.csv"
         path = ARTIFACTS / artifact
         temporary = path.with_suffix(".tmp")

@@ -4,7 +4,7 @@ from src.business.profile import PROFILE
 from src.controllers import workspace
 from src.routes.dependencies import analyst, current_account, reviewer
 from src.schemas.requests import Import, ReviewRequest, RunRequest
-from src.services import audit, datasets, exports, reviews, runs
+from src.services import audit, datasets, exports, reviews, runs, scraper_history
 
 router = APIRouter(dependencies=[Depends(current_account)])
 
@@ -12,6 +12,20 @@ router = APIRouter(dependencies=[Depends(current_account)])
 @router.get("/profile")
 def profile():
     return PROFILE
+
+
+@router.get("/scraper-history")
+def list_histories():
+    return scraper_history.list_histories()
+
+
+@router.post("/scraper-history")
+def import_history(body: Import, account=Depends(analyst)):
+    return scraper_history.ingest(body.name, body.csv, account.email)
+
+
+router.add_api_route("/scraper-history/{history_id}", workspace.history_details, methods=["GET"])
+router.add_api_route("/scraper-history/{history_id}/csv", workspace.history_csv, methods=["GET"])
 
 
 @router.get("/datasets")
@@ -41,6 +55,7 @@ def queue_run(body: RunRequest, account=Depends(analyst)):
 router.add_api_route("/runs/{run_id}", workspace.run_details, methods=["GET"])
 router.add_api_route("/runs/{run_id}/csv", exports.download, methods=["GET"])
 router.add_api_route("/runs/{run_id}/handoff.csv", exports.signed_download, methods=["GET"])
+router.add_api_route("/runs/{run_id}/blade-depth.csv", exports.blade_depth_download, methods=["GET"])
 
 
 @router.post("/runs/{run_id}/review", status_code=201)

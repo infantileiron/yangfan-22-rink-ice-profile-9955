@@ -14,6 +14,20 @@
   "algorithm": "仅训练测次拟合 Yeo–Johnson，并按连续网格规划刮程",
   "method": "先隔离两测头高差之差大于 0.25 mm 的不一致格。用三轮可信历史双测值均值拟合 Yeo–Johnson 最大似然幂参数及变换空间均值、尺度，用独立测次比较原始和变换后的留出偏度。可信待排点同时超过正向标准化阈值和 0.35 mm 高差才建议刮冰；达到 -0.55 mm 的低洼独立分流，无法以平均值代替实地复核。按同测次、同条带和相邻整数格合并刮程；每段签发只覆盖被勾选的格。",
   "seed_name": "霜梧_训练冰场夜班双测_2026-11-29.csv",
+  "history_seed_name": "霜梧_已签刮程回执_2026-11-27至28.csv",
+  "history_columns": [
+    {"key":"receipt_id","label":"回执号","type":"text"},
+    {"key":"pass_id","label":"刮程段号","type":"text"},
+    {"key":"split","label":"段用途","type":"text","choices":["拟合","留出"]},
+    {"key":"scan_id","label":"测次编号","type":"text"},
+    {"key":"strip","label":"条带","type":"text","choices":["东侧","中线","西侧"]},
+    {"key":"from_cell","label":"段起格","type":"number","min":1,"max":120},
+    {"key":"through_cell","label":"段止格","type":"number","min":1,"max":120},
+    {"key":"cell","label":"格号","type":"number","min":1,"max":120},
+    {"key":"depth_mm","label":"实际刀深（mm）","type":"number","min":0,"max":15},
+    {"key":"before_mm","label":"刮前同格高差（mm）","type":"number","min":-15,"max":15},
+    {"key":"after_mm","label":"刮后同格高差（mm）","type":"number","min":-15,"max":15}
+  ],
   "scenario": [
     "21:10 末场离冰，夜班长导出霜梧_训练冰场夜班双测_2026-11-29.csv。",
     "21:18 分析员按测次号确认 144 个拟合格、96 个独立留出格和 15 个今晚待排格。",
@@ -45,6 +59,7 @@
   "chart": {"key":"transformed_z","label":"高差的 Yeo–Johnson 标准分数"},
   "verification": {
     "path":"/api/domain/scraper-shift/{run_id}",
+    "blade_depth_path":"/api/runs/{run_id}/blade-depth.csv",
     "assertions":[
       {"sample_id":"SW-N-E02","key":"decision","value":"计划刮冰"},
       {"sample_id":"SW-N-E03","key":"decision","value":"计划刮冰"},
